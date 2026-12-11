@@ -1,0 +1,16 @@
+/*
+ * Global styles.
+ * Angular Material = components + theme (loaded in angular.json).
+ * Bootstrap        = ONLY grid + utilities (bootstrap-grid / bootstrap-utilities),
+ *                    so it never fights Material's component styles.
+ */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  background: #f5f6fa;
+}

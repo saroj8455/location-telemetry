@@ -1,0 +1,113 @@
+<!-- Layout: Bootstrap grid/utilities. Components: Angular Material. -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <h1 class="mat-headline-5 m-0">API Summary</h1>
+  <button mat-flat-button color="primary" (click)="load()" [disabled]="loading()">
+    <mat-icon>refresh</mat-icon>
+    Refresh
+  </button>
+</div>
+
+@if (loading() && !summary()) {
+  <div class="d-flex justify-content-center py-5">
+    <mat-spinner diameter="48" />
+  </div>
+}
+
+@if (error()) {
+  <mat-card class="mb-4 border border-danger">
+    <mat-card-content class="d-flex align-items-center gap-2 text-danger pt-3">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ error() }}</span>
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (summary(); as s) {
+  <mat-card class="mb-4 hero">
+    <mat-card-content class="d-flex align-items-center gap-3 pt-3">
+      <mat-icon class="hero-icon">waving_hand</mat-icon>
+      <div>
+        <div class="fs-4 fw-medium">{{ s.message }}</div>
+        <div class="text-muted small">Server time: {{ s.serverTime | date: 'medium' }}</div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <div class="row g-4 mb-4">
+    <div class="col-12 col-md-6 col-lg-3">
+      <mat-card class="h-100">
+        <mat-card-header><mat-card-subtitle>Application</mat-card-subtitle></mat-card-header>
+        <mat-card-content>
+          <div class="fs-5 fw-medium">{{ s.app }}</div>
+          <div class="text-muted small">v{{ s.version }}</div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-3">
+      <mat-card class="h-100">
+        <mat-card-header><mat-card-subtitle>Environment</mat-card-subtitle></mat-card-header>
+        <mat-card-content>
+          <div class="fs-5 fw-medium text-capitalize">{{ s.environment }}</div>
+          <div class="text-muted small">{{ s.goVersion }}</div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-3">
+      <mat-card class="h-100">
+        <mat-card-header><mat-card-subtitle>Uptime</mat-card-subtitle></mat-card-header>
+        <mat-card-content>
+          <div class="fs-5 fw-medium">{{ s.uptimeSeconds }} s</div>
+          <div class="text-muted small">since backend start</div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-3">
+      <mat-card class="h-100">
+        <mat-card-header><mat-card-subtitle>MongoDB Atlas</mat-card-subtitle></mat-card-header>
+        <mat-card-content>
+          <mat-chip-set>
+            @if (s.database.connected) {
+              <mat-chip highlighted color="primary">Connected</mat-chip>
+            } @else if (s.database.configured) {
+              <mat-chip highlighted color="warn">Unreachable</mat-chip>
+            } @else {
+              <mat-chip>Not configured</mat-chip>
+            }
+          </mat-chip-set>
+          <div class="text-muted small mt-2">
+            db: {{ s.database.name }}
+            @if (s.database.latencyMs !== undefined) { · {{ s.database.latencyMs }} ms }
+          </div>
+          @if (s.database.error) {
+            <div class="text-danger small mt-1 text-break">{{ s.database.error }}</div>
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <mat-card>
+    <mat-card-header><mat-card-title>Endpoints</mat-card-title></mat-card-header>
+    <mat-card-content>
+      <table mat-table [dataSource]="s.endpoints" class="w-100">
+        <ng-container matColumnDef="method">
+          <th mat-header-cell *matHeaderCellDef>Method</th>
+          <td mat-cell *matCellDef="let e"><code>{{ e.method }}</code></td>
+        </ng-container>
+        <ng-container matColumnDef="path">
+          <th mat-header-cell *matHeaderCellDef>Path</th>
+          <td mat-cell *matCellDef="let e"><code>{{ e.path }}</code></td>
+        </ng-container>
+        <ng-container matColumnDef="description">
+          <th mat-header-cell *matHeaderCellDef>Description</th>
+          <td mat-cell *matCellDef="let e">{{ e.description }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </mat-card-content>
+  </mat-card>
+}
