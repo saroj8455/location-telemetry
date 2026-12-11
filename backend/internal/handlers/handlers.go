@@ -1,44 +1,64 @@
-// Package handlers contains the HTTP handlers (the "controller" layer).
+// Package handlers contains the HTTP and WebSocket handlers (the "controller" layer).
 package handlers
 
 import (
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"runtime"
 	"time"
 
+	"github.com/location-telemetry/backend/internal/auth"
 	"github.com/location-telemetry/backend/internal/config"
 	"github.com/location-telemetry/backend/internal/database"
+	"github.com/location-telemetry/backend/internal/hub"
 )
 
-// Handler carries the dependencies every handler needs (dependency injection
-// via a struct instead of globals keeps handlers testable).
+// Deps are everything the handlers need. Stores are nil when MongoDB is not
+// available; handlers that need them answer 503 (degraded mode).
+type Deps struct {
+	Config    config.Config
+	Mongo     *database.Mongo
+	MongoErr  error
+	Log       *slog.Logger
+	Tokens    *auth.TokenManager
+	Hub       *hub.Hub
+	Users     UserStore
+	Messages  MessageStore
+	Locations LocationStore
+}
+
+// Handler carries the dependencies (injected via a struct, not globals → testable).
 type Handler struct {
-	cfg       config.Config
-	mongo     *database.Mongo // nil when MongoDB is not configured/reachable
-	mongoErr  error           // startup connection error, if any
-	log       *slog.Logger
+	Deps
 	startedAt time.Time
 }
 
 // New builds a Handler.
-func New(cfg config.Config, mongo *database.Mongo, mongoErr error, log *slog.Logger) *Handler {
-	return &Handler{cfg: cfg, mongo: mongo, mongoErr: mongoErr, log: log, startedAt: time.Now()}
-}
+func New(d Deps) *Handler { return &Handler{Deps: d, startedAt: time.Now()} }
 
-// Endpoints is the public route list, also returned by /api/summary.
-var Endpoints = []Endpoint{
-	{Method: "GET", Path: "/api/hello", Description: "Hello world greeting"},
-	{Method: "GET", Path: "/api/health", Description: "Liveness probe"},
-	{Method: "GET", Path: "/api/summary", Description: "API summary incl. database status"},
-}
-
-// Endpoint describes one route.
+// Endpoint describes one route (listed by /api/summary and on the dashboard).
 type Endpoint struct {
 	Method      string `json:"method"`
 	Path        string `json:"path"`
 	Description string `json:"description"`
+	Auth        bool   `json:"auth"`
+}
+
+// Endpoints is the public route list. Keep in sync with router.go.
+var Endpoints = []Endpoint{
+	{"GET", "/api/hello", "Hello world greeting", false},
+	{"GET", "/api/health", "Liveness probe", false},
+	{"GET", "/api/summary", "API summary incl. database + hub status", false},
+	{"POST", "/api/auth/register", "Create account → JWT", false},
+	{"POST", "/api/auth/login", "Login → JWT", false},
+	{"GET", "/api/auth/me", "Current user", true},
+	{"GET", "/api/rooms", "Chat rooms", true},
+	{"GET", "/api/messages/{roomId}", "Room history (?limit=&before=)", true},
+	{"POST", "/api/location/ping", "HTTP location update (background fallback)", true},
+	{"GET", "/api/locations/latest", "Latest position of every device (?sinceMinutes=)", true},
+	{"GET", "/api/locations/nearby", "Devices near a point (?lat=&lng=&radius=)", true},
+	{"GET", "/api/locations/history/{deviceId}", "Track of one device (?sinceMinutes=)", true},
+	{"GET", "/ws?token=", "WebSocket: CHAT_MESSAGE, LOCATION_UPDATE, JOIN_ROOM, WATCH_LOCATIONS", true},
 }
 
 // DatabaseStatus reports the MongoDB connection state.
@@ -60,6 +80,7 @@ type Summary struct {
 	ServerTime    time.Time      `json:"serverTime"`
 	UptimeSeconds int64          `json:"uptimeSeconds"`
 	Database      DatabaseStatus `json:"database"`
+	WSClients     int            `json:"wsClients"`
 	Endpoints     []Endpoint     `json:"endpoints"`
 }
 
@@ -75,30 +96,35 @@ func (h *Handler) Health(w http.ResponseWriter, _ *http.Request) {
 
 // Summary handles GET /api/summary.
 func (h *Handler) Summary(w http.ResponseWriter, r *http.Request) {
+	clients := 0
+	if h.Hub != nil {
+		clients = h.Hub.ClientCount()
+	}
 	writeJSON(w, http.StatusOK, Summary{
 		Message:       "Hello, World! The Go backend is up and talking to Angular.",
-		App:           h.cfg.AppName,
-		Version:       h.cfg.AppVersion,
-		Environment:   h.cfg.Env,
+		App:           h.Config.AppName,
+		Version:       h.Config.AppVersion,
+		Environment:   h.Config.Env,
 		GoVersion:     runtime.Version(),
 		ServerTime:    time.Now().UTC(),
 		UptimeSeconds: int64(time.Since(h.startedAt).Seconds()),
 		Database:      h.dbStatus(r),
+		WSClients:     clients,
 		Endpoints:     Endpoints,
 	})
 }
 
 func (h *Handler) dbStatus(r *http.Request) DatabaseStatus {
-	s := DatabaseStatus{Configured: h.cfg.MongoURI != "", Name: h.cfg.MongoDatabase}
+	s := DatabaseStatus{Configured: h.Config.MongoURI != "", Name: h.Config.MongoDatabase}
 	switch {
 	case !s.Configured:
 		s.Error = "MONGODB_URI is not set in .env"
-	case h.mongo == nil:
-		if h.mongoErr != nil {
-			s.Error = h.mongoErr.Error()
+	case h.Mongo == nil:
+		if h.MongoErr != nil {
+			s.Error = h.MongoErr.Error()
 		}
 	default:
-		latency, err := h.mongo.Ping(r.Context())
+		latency, err := h.Mongo.Ping(r.Context())
 		if err != nil {
 			s.Error = err.Error()
 		} else {
@@ -107,11 +133,4 @@ func (h *Handler) dbStatus(r *http.Request) DatabaseStatus {
 		}
 	}
 	return s
-}
-
-// writeJSON serialises v as JSON with the given status code.
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
 }

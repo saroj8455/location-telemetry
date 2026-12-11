@@ -1,7 +1,7 @@
-// Command server is the entry point of the Location Telemetry backend.
+// Command api is the entry point of the Location Telemetry backend.
 //
-// Startup order: load config -> connect MongoDB -> build router -> serve,
-// then shut down gracefully on SIGINT/SIGTERM (what `docker stop` sends).
+// Startup order: config → MongoDB (+indexes) → repositories → JWT → hub →
+// router → serve; then graceful shutdown on SIGINT/SIGTERM (`docker stop`).
 package main
 
 import (
@@ -15,14 +15,17 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/location-telemetry/backend/internal/auth"
 	"github.com/location-telemetry/backend/internal/config"
 	"github.com/location-telemetry/backend/internal/database"
 	"github.com/location-telemetry/backend/internal/handlers"
+	"github.com/location-telemetry/backend/internal/hub"
+	"github.com/location-telemetry/backend/internal/repository"
 	"github.com/location-telemetry/backend/internal/router"
 )
 
 func main() {
-	// `server -healthcheck` lets the Docker HEALTHCHECK probe the API without
+	// `api -healthcheck` lets the Docker HEALTHCHECK probe the API without
 	// curl/wget, which do not exist in the minimal distroless image.
 	healthcheck := flag.Bool("healthcheck", false, "probe /api/health and exit")
 	flag.Parse()
@@ -36,30 +39,45 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// MongoDB is optional at boot: if it is missing or unreachable the API
-	// still starts and /api/summary reports the problem (degraded mode).
-	var mongo *database.Mongo
-	var mongoErr error
+	deps := handlers.Deps{Config: cfg, Log: log}
+
+	// MongoDB is optional at boot: if missing/unreachable the API still starts
+	// and /api/summary reports why (degraded mode); DB routes answer 503.
 	if cfg.MongoURI == "" {
 		log.Warn("MONGODB_URI not set; running without database")
-	} else if mongo, mongoErr = database.Connect(ctx, cfg.MongoURI, cfg.MongoDatabase); mongoErr != nil {
-		log.Error("mongodb connection failed", "error", mongoErr)
+	} else if m, err := database.Connect(ctx, cfg.MongoURI, cfg.MongoDatabase); err != nil {
+		deps.MongoErr = err
+		log.Error("mongodb connection failed", "error", err)
 	} else {
 		log.Info("connected to mongodb", "database", cfg.MongoDatabase)
+		m.EnsureIndexes(ctx, cfg.LocationTTLDays, log)
+		deps.Mongo = m
+		deps.Users = repository.NewUsers(m)
+		deps.Messages = repository.NewMessages(m)
+		deps.Locations = repository.NewLocations(m)
 	}
 
-	h := handlers.New(cfg, mongo, mongoErr, log)
+	tokens, generated := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTTTL)
+	if generated {
+		log.Warn("JWT_SECRET not set: using a random secret, all tokens become invalid on restart")
+	}
+	deps.Tokens = tokens
+
+	deps.Hub = hub.New(log)
+	go deps.Hub.Run()
+
+	h := handlers.New(deps)
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           router.New(h, cfg.AllowedOrigins, log),
+		Handler:           router.New(h, log),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      15 * time.Second,
+		WriteTimeout:      15 * time.Second, // hijacked WebSocket conns are not affected
 		IdleTimeout:       60 * time.Second,
 	}
 
 	go func() {
-		log.Info("http server listening", "port", cfg.Port, "env", cfg.Env)
+		log.Info("http server listening", "port", cfg.Port, "env", cfg.Env, "origins", cfg.AllowedOrigins)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("http server error", "error", err)
 			stop()
@@ -71,11 +89,12 @@ func main() {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
+	if err := srv.Shutdown(shutdownCtx); err != nil { // stop accepting, drain HTTP requests
 		log.Error("graceful shutdown failed", "error", err)
 	}
-	if mongo != nil {
-		_ = mongo.Close(shutdownCtx)
+	deps.Hub.Stop() // close every WebSocket (Shutdown does not track hijacked conns)
+	if deps.Mongo != nil {
+		_ = deps.Mongo.Close(shutdownCtx)
 	}
 	log.Info("bye")
 }

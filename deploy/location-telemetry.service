@@ -1,0 +1,32 @@
+# systemd unit for the Go API on Ubuntu.
+# Install:
+#   sudo useradd --system --no-create-home --shell /usr/sbin/nologin lt
+#   sudo mkdir -p /opt/location-telemetry && sudo cp location-telemetry-api-linux-amd64 /opt/location-telemetry/api
+#   sudo cp .env /opt/location-telemetry/.env && sudo chown -R lt:lt /opt/location-telemetry && sudo chmod 600 /opt/location-telemetry/.env
+#   sudo cp deploy/location-telemetry.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now location-telemetry
+#   journalctl -u location-telemetry -f
+[Unit]
+Description=Location Telemetry API (Go)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lt
+Group=lt
+WorkingDirectory=/opt/location-telemetry
+EnvironmentFile=/opt/location-telemetry/.env
+Environment=PORT=8080
+Environment=APP_ENV=production
+ExecStart=/opt/location-telemetry/api
+Restart=on-failure
+RestartSec=3
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
