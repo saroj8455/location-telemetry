@@ -22,5 +22,8 @@ Claude Code-specific notes.
   task log (two users, JOIN_ROOM/WATCH_LOCATIONS, chat + ping).
 - Keep docs in `docs/` in sync with code (learning + interview material: explain *why*, not just *what*).
 
+## Git
+**Do not commit or push** until the user has reviewed the changes and said so (see AGENT.md §5b).
+
 ## End of every session / before context runs out
 Update `memory.md`: task log entry (date, what changed), current status, next steps.

@@ -23,7 +23,12 @@
 3. Backlog (docs/10): rate limiting, Redis pub/sub for multi-instance, refresh tokens, private rooms/visibility,
    offline fix queue, frontend tests + CI, iOS.
 
+## Demo data
+- Seed script: `node scripts/seed-users.mjs [baseUrl]` (idempotent, via the API).
+- Users: alice / bob / charlie / diana `@demo.dev`, password **`Demo@1234`** for all.
+
 ## Known gotchas
+- **Git rule: don't commit/push directly; user reviews first, commits only on explicit OK.**
 - Atlas: add your IP to **Network Access**, else ping times out. URL-encode special chars in the password.
 - Local Node v26: Angular 17 prints "Unsupported" but builds fine. Docker uses Node 20.
 - `JAVA_HOME` points to JDK 17. Android Gradle (Capacitor 7) needs JDK 21 → use `npm run android:run` or set JAVA_HOME per command.
@@ -37,6 +42,13 @@
 - Changing `JWT_SECRET` logs everyone out (401 → interceptor logs out).
 
 ## Task log
+- **2026-12-11**: Branding + mobile fixes (UNCOMMITTED, awaiting review): new landing page `features/home`, API summary
+  moved to `/status`, logo/favicon, top bar + phone bottom nav, root-cause fix for 24px mobile overflow (missing
+  `box-sizing: border-box` because Bootstrap reboot isn't loaded), chat rooms row scrolls horizontally, map-first layout
+  on phones (CSS grid areas), toolbar colours via `--mat-toolbar-container-text-color`, Android launcher icons +
+  splash + brand colours. Verified: Playwright audit 8 pages × (412px, 1366px) = no overflow, no console errors;
+  APK rebuilt and reinstalled on Pixel 6a.
+- **2026-12-11**: Seeded 4 demo users (`scripts/seed-users.mjs`); installed debug APK on Pixel 6a (USB). New rule: no direct commits. (Uncommitted, awaiting review.)
 - **2026-12-11**: Implemented the full real-time feature on `feature/realtime-tracking-chat`:
   backend (auth, hub, chat/location APIs, indexes, Go 1.27, Makefile, deploy/), frontend (services, pages, Leaflet),
   Capacitor Android + `scripts/android-run.ps1`, nginx `/ws`, docs 10–14 + updates to 01–09, AGENT/CLAUDE/memory.

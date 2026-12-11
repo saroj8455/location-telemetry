@@ -1,0 +1,145 @@
+$brand: #283593;
+
+.app-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  // Material toolbar tokens: buttons inside a toolbar take their label colour from
+  // --mat-toolbar-container-text-color, so setting it here makes "Log in" / username white.
+  --mat-toolbar-container-background-color: #{$brand};
+  --mat-toolbar-container-text-color: #fff;
+  background: $brand;
+  color: #fff;
+  height: auto;
+  min-height: 56px;
+  padding: env(safe-area-inset-top) 8px 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: #fff;
+  text-decoration: none;
+
+  img {
+    flex: 0 0 auto;
+    border-radius: 8px;
+  }
+}
+
+.brand-text {
+  font-size: 17px;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  b {
+    font-weight: 500;
+  }
+}
+
+nav a {
+  color: rgba(255, 255, 255, 0.85);
+
+  mat-icon {
+    margin-right: 4px;
+  }
+}
+
+.active-link {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.status-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #9e9e9e;
+
+  &.connected { background: #69f0ae; }
+  &.connecting { background: #ffd740; }
+}
+
+.sharing-icon {
+  color: #4dd0e1;
+}
+
+.user-btn {
+  color: #fff;
+  min-width: 0;
+  padding: 0 6px;
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #4dd0e1;
+  color: #0d1a5c;
+  font-weight: 500;
+}
+
+.auth-link {
+  color: #fff;
+}
+
+.signup {
+  background: #4dd0e1 !important;
+  color: #0d1a5c !important;
+  margin-left: 4px;
+}
+
+.app-main {
+  padding-top: 16px;
+  padding-bottom: 24px;
+
+  &.has-bottom-nav {
+    @media (max-width: 767.98px) {
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+  }
+}
+
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  background: #fff;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+  padding-bottom: env(safe-area-inset-bottom);
+
+  a {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0 10px;
+    font-size: 12px;
+    color: #757575;
+    text-decoration: none;
+
+    &.active {
+      color: $brand;
+      font-weight: 500;
+
+      mat-icon {
+        background: #e8eaf6;
+        border-radius: 14px;
+        width: 56px;
+      }
+    }
+  }
+}

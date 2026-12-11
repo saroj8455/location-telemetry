@@ -7,8 +7,13 @@ import { authGuard, guestGuard } from './core/guards/auth.guards';
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
-    title: 'Dashboard · Location Telemetry',
+    loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
+    title: 'Location Telemetry: live location & team chat',
+  },
+  {
+    path: 'status',
+    loadComponent: () => import('./features/status/status.component').then((m) => m.StatusComponent),
+    title: 'System status · Location Telemetry',
   },
   {
     path: 'login',

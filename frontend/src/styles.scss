@@ -14,6 +14,68 @@ body {
   margin: 0;
   font-family: Roboto, 'Helvetica Neue', sans-serif;
   background: #f5f6fa;
+  color: #1f2333;
+  /* Safety net: nothing may widen the page beyond the viewport on phones.
+     Real fixes live in the components (scroll-x wrappers, min-width: 0, wrapping). */
+  overflow-x: hidden;
+}
+
+/*
+ * ROOT CAUSE of the mobile horizontal overflow: Bootstrap's grid gives .container
+ * `width: 100%` + 12px side padding and assumes `box-sizing: border-box`, a rule that
+ * lives in Bootstrap's *reboot* CSS, which we deliberately don't load. Without it the
+ * padding is added on top of 100% → page 24px wider than the phone screen.
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+a {
+  color: #3949ab;
+}
+
+/* Brand mark shown above the login / register cards. */
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 20px;
+  text-align: center;
+
+  img {
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(40, 53, 147, 0.3);
+  }
+
+  .name {
+    font-size: 20px;
+    font-weight: 500;
+    color: #283593;
+  }
+}
+
+/* Helpers that Bootstrap's utilities bundle doesn't include. */
+.scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* Material cards are flex columns: let their content shrink instead of overflowing. */
+.mat-mdc-card,
+.mat-mdc-card-content {
+  min-width: 0;
 }
 
 /*

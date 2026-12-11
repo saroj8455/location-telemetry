@@ -1,17 +1,26 @@
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <mat-chip-listbox aria-label="Rooms" [value]="room()" (change)="$event.value && selectRoom($event.value)">
-    @for (r of rooms(); track r) {
-      <mat-chip-option [value]="r" [selected]="r === room()"># {{ r }}</mat-chip-option>
-    }
-  </mat-chip-listbox>
-  <form class="d-flex align-items-center ms-auto" (ngSubmit)="addRoom()">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="room-input">
-      <mat-label>New room</mat-label>
-      <input matInput name="newRoom" [(ngModel)]="newRoom" maxlength="40" />
-    </mat-form-field>
-    <button mat-icon-button type="submit" aria-label="Add room"><mat-icon>add</mat-icon></button>
-  </form>
+<!-- Rooms: one horizontally scrollable row (never widens the page on phones) -->
+<div class="d-flex align-items-center gap-1 mb-2">
+  <div class="rooms scroll-x flex-grow-1 min-w-0">
+    <mat-chip-listbox aria-label="Rooms" [value]="room()" (change)="$event.value && selectRoom($event.value)">
+      @for (r of rooms(); track r) {
+        <mat-chip-option [value]="r" [selected]="r === room()"># {{ r }}</mat-chip-option>
+      }
+    </mat-chip-listbox>
+  </div>
+  <button mat-icon-button (click)="showNewRoom.set(!showNewRoom())" [attr.aria-expanded]="showNewRoom()" aria-label="New room">
+    <mat-icon>{{ showNewRoom() ? 'close' : 'add_comment' }}</mat-icon>
+  </button>
 </div>
+
+@if (showNewRoom()) {
+  <form class="d-flex align-items-center gap-2 mb-2" (ngSubmit)="addRoom()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-grow-1 min-w-0">
+      <mat-label>New room name</mat-label>
+      <input matInput name="newRoom" [(ngModel)]="newRoom" maxlength="40" autocomplete="off" />
+    </mat-form-field>
+    <button mat-flat-button color="primary" type="submit" [disabled]="!newRoom.trim()">Create</button>
+  </form>
+}
 
 <mat-card class="chat-card">
   @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
@@ -40,12 +49,12 @@
 
   @if (error()) { <div class="text-danger small px-3">{{ error() }}</div> }
 
-  <mat-card-actions class="px-3 pb-3">
+  <mat-card-actions class="px-2 px-sm-3 pb-2 pb-sm-3">
     <form class="d-flex w-100 align-items-center gap-2" (ngSubmit)="send()">
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-grow-1">
         <input matInput name="draft" [(ngModel)]="draft" placeholder="Message #{{ room() }}" maxlength="2000" autocomplete="off" />
       </mat-form-field>
-      <button mat-fab color="primary" type="submit" [disabled]="!draft.trim() || !canSend()" aria-label="Send">
+      <button mat-mini-fab color="primary" type="submit" [disabled]="!draft.trim() || !canSend()" aria-label="Send">
         <mat-icon>send</mat-icon>
       </button>
     </form>

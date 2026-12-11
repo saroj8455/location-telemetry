@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand palette (matches the web app: src/styles.scss, app.component.scss) -->
+    <color name="brandPrimary">#283593</color>
+    <color name="colorPrimary">#283593</color>
+    <color name="colorPrimaryDark">#1A237E</color>
+    <color name="colorAccent">#4DD0E1</color>
+</resources>

@@ -11,8 +11,10 @@ cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .
 docker compose up --build
 ```
 Open http://localhost:4200:
-- **API** (dashboard): app info, MongoDB status, live WebSocket clients, endpoint list
+- **Home**: branded landing page
 - **Register / Login** → **Map** (share your location, see everyone live) and **Chat** (rooms, live messages)
+- **Status** (`/status`): app info, MongoDB status, live WebSocket clients, endpoint list
+- Demo users: `node scripts/seed-users.mjs` → alice / bob / charlie / diana `@demo.dev`, password `Demo@1234`
 
 Tip: open two browsers (or one normal + one private window) with two users to see real-time updates.
 Set `JWT_SECRET` in `.env` (`openssl rand -hex 32`) so logins survive backend restarts.

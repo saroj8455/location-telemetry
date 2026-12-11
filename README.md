@@ -10,6 +10,7 @@ browser / Android app ──► nginx (:4200) ──/api (REST, JWT)──► Go
 ```
 
 ## Features
+
 - Register / login (bcrypt + JWT)
 - Real-time chat rooms: history via REST, live messages via WebSocket
 - Live map (Leaflet + OpenStreetMap): moving markers, "Share my location" toggle
@@ -18,36 +19,43 @@ browser / Android app ──► nginx (:4200) ──/api (REST, JWT)──► Go
 - Auto-reconnecting WebSocket (exponential backoff), Docker healthchecks, graceful shutdown
 
 ## Quick start
+
 ```bash
 cp .env.example .env          # set MONGODB_URI (Atlas) and JWT_SECRET (openssl rand -hex 32)
 docker compose up --build     # the one command
 ```
-| URL | What |
-|---|---|
-| http://localhost:4200 | App: dashboard, register/login, **Map**, **Chat** |
-| http://localhost:8080/api/summary | API summary JSON |
-| ws://localhost:4200/ws?token=… | WebSocket (through nginx) |
+
+| URL                               | What                                              |
+| --------------------------------- | ------------------------------------------------- |
+| http://localhost:4200             | App: dashboard, register/login, **Map**, **Chat** |
+| http://localhost:8080/api/summary | API summary JSON                                  |
+| ws://localhost:4200/ws?token=…    | WebSocket (through nginx)                         |
 
 Stop: `docker compose down`.
 
 ## Run on an Android phone (USB)
+
 ```powershell
 docker compose up -d --build
 cd frontend
 npm install
 npm run android:run     # build → install → adb reverse → launch
 ```
+
 Full guide, with phone setup, test scenarios and debugging: [docs/13-capacitor-android.md](docs/13-capacitor-android.md).
 
 ## Backend commands
+
 ```bash
 cd backend
 make docker-test        # go vet + go test -race in Docker (no local Go needed)
 make build-linux        # static Linux amd64 binary for Ubuntu
 ```
+
 Deploy without Docker (systemd + nginx + TLS): [docs/14-deployment-ubuntu.md](docs/14-deployment-ubuntu.md).
 
 ## Repository map
+
 ```
 .
 ├── backend/            Go API: cmd/api, internal/{config,models,database,repository,auth,middleware,hub,handlers,router}
@@ -62,5 +70,13 @@ Deploy without Docker (systemd + nginx + TLS): [docs/14-deployment-ubuntu.md](do
 ```
 
 ## Documentation
+
 [docs/README.md](docs/README.md) covers architecture, the backend, the frontend, the WebSocket hub, JWT, Docker,
 MongoDB (2dsphere/TTL), Capacitor, deployment, ADRs and interview Q&A.
+
+Demo users (same password for all)
+Username Email Password
+alice alice@demo.dev Demo@1234
+bob bob@demo.dev Demo@1234
+charlie charlie@demo.dev Demo@1234
+diana diana@demo.dev Demo@1234

@@ -11,10 +11,10 @@ import { finalize } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { ApiSummary } from '../../core/models/api-summary.model';
 
-// Dashboard: calls GET /api/summary and renders the result.
+// System status page (/status): calls GET /api/summary and renders the result.
 // State is held in Angular signals (17's recommended reactive primitive).
 @Component({
-  selector: 'app-dashboard',
+  selector: 'app-status',
   standalone: true,
   imports: [
     DatePipe,
@@ -25,10 +25,10 @@ import { ApiSummary } from '../../core/models/api-summary.model';
     MatProgressSpinnerModule,
     MatTableModule,
   ],
-  templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.scss',
+  templateUrl: './status.component.html',
+  styleUrl: './status.component.scss',
 })
-export class DashboardComponent implements OnInit {
+export class StatusComponent implements OnInit {
   private readonly api = inject(ApiService);
 
   readonly summary = signal<ApiSummary | null>(null);

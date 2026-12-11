@@ -18,6 +18,10 @@ import { apiError } from './login.component';
   template: `
     <div class="row justify-content-center">
       <div class="col-12 col-sm-10 col-md-6 col-lg-4">
+        <div class="auth-brand">
+          <img src="assets/brand/logo.svg" alt="" width="56" height="56" />
+          <span class="name">Location Telemetry</span>
+        </div>
         <mat-card>
           @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
           <mat-card-header class="mb-3">

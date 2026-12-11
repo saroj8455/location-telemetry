@@ -44,6 +44,7 @@ export class ChatComponent implements OnInit {
   readonly status = this.socket.status;
   readonly canSend = computed(() => this.status() === 'connected');
 
+  readonly showNewRoom = signal(false);
   draft = '';
   newRoom = '';
 
@@ -96,6 +97,7 @@ export class ChatComponent implements OnInit {
     if (!id) return;
     if (!this.rooms().includes(id)) this.rooms.update((r) => [...r, id]);
     this.newRoom = '';
+    this.showNewRoom.set(false);
     this.selectRoom(id);
   }
 

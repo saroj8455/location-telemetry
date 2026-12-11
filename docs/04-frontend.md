@@ -16,7 +16,8 @@ frontend/src/
     │   ├── interceptors/           # auth (Bearer + 401 logout), http-error
     │   └── guards/                 # authGuard, guestGuard
     └── features/
-        ├── dashboard/              # API summary (public)
+        ├── home/                   # branded landing page (/), CTAs depend on login state
+        ├── status/                 # system status (/status): API summary, DB, WS clients, endpoints
         ├── auth/                   # login, register
         ├── chat/                   # rooms + history + live messages
         └── tracker/                # Leaflet live map + share toggle
@@ -52,6 +53,24 @@ callbacks that update UI state, and `runOutsideAngular()` for Leaflet so map pan
 | `viewChild()` signal queries | chat, tracker | Signal-based view queries |
 | `takeUntilDestroyed` | chat, tracker | Auto-unsubscribe tied to `DestroyRef` |
 | `esbuild` "application" builder | `angular.json` | New default builder in 17, with much faster builds. |
+
+## Branding and responsive shell
+- Brand: logo `src/assets/brand/logo.svg` (also the favicon), primary `#283593`, accent `#4dd0e1`, `theme-color` meta.
+- Shell (`app.component.*`): top bar with logo on all sizes; nav links in the top bar from `md` up;
+  on phones a **bottom navigation bar** (Home, Map, Chat, Status) like a native app.
+  `viewport-fit=cover` + `env(safe-area-inset-*)` keep content clear of notches and gesture bars.
+- Toolbar colours use Material **tokens**: `--mat-toolbar-container-text-color` (buttons inside a toolbar read
+  their label colour from it). Setting `color:` on the button loses to Material's selectors.
+- Android launcher icon and splash: sources in `frontend/assets/` (icon-only, icon-foreground, icon-background,
+  splash); rendered into `android/app/src/main/res/mipmap-*` / `drawable-*`. To regenerate with the standard tool:
+  `npx @capacitor/assets generate --android --iconBackgroundColor "#283593" --splashBackgroundColor "#283593"`.
+
+### Lesson: the 24 px mobile overflow
+Bootstrap's grid gives `.container` `width: 100%` plus 12 px side padding and **assumes `box-sizing: border-box`**,
+which is set by Bootstrap's *reboot* CSS. We load only grid + utilities (no reboot), so every page was 24 px wider than
+the phone. Fix: one global `*, *::before, *::after { box-sizing: border-box; }` in `styles.scss`. Also note that
+`.table-responsive` belongs to Bootstrap's *tables* CSS, not utilities, so we use our own `.scroll-x` helper.
+Overflow is checked automatically (Playwright: compare `scrollWidth` to the viewport at 412 px and 1366 px on every page).
 
 ## Material + Bootstrap: how they coexist
 - **Angular Material** provides **components** (toolbar, card, button, chips, table, spinner) and the theme (`indigo-pink` prebuilt).

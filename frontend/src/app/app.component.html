@@ -1,0 +1,57 @@
+<mat-toolbar class="app-toolbar">
+  <a routerLink="/" class="brand" aria-label="Location Telemetry home">
+    <img src="assets/brand/logo.svg" alt="" width="32" height="32" />
+    <span class="brand-text">Location <b>Telemetry</b></span>
+  </a>
+
+  <!-- Desktop / tablet nav -->
+  @if (auth.isLoggedIn()) {
+    <nav class="d-none d-md-flex align-items-center ms-4 gap-1">
+      @for (item of nav; track item.path) {
+        <a mat-button routerLinkActive="active-link" [routerLink]="item.path" [routerLinkActiveOptions]="{ exact: !!item.exact }">
+          <mat-icon>{{ item.icon }}</mat-icon>{{ item.label }}
+        </a>
+      }
+    </nav>
+  }
+
+  <span class="flex-grow-1"></span>
+
+  @if (auth.user(); as user) {
+    @if (location.sharing()) {
+      <mat-icon class="sharing-icon me-1" matTooltip="Sharing your location">share_location</mat-icon>
+    }
+    <span class="status-dot me-1" [class]="socket.status()" [matTooltip]="'Realtime: ' + socket.status()"></span>
+    <button mat-button class="user-btn" [matMenuTriggerFor]="userMenu" aria-label="Account">
+      <span class="avatar">{{ user.username.charAt(0).toUpperCase() }}</span>
+      <span class="d-none d-sm-inline ms-2">{{ user.username }}</span>
+    </button>
+    <mat-menu #userMenu="matMenu" xPosition="before">
+      <div class="px-3 py-2">
+        <div class="fw-medium">{{ user.username }}</div>
+        <div class="small text-muted">{{ user.email }}</div>
+      </div>
+      <a mat-menu-item routerLink="/status"><mat-icon>monitor_heart</mat-icon>System status</a>
+      <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon>Logout</button>
+    </mat-menu>
+  } @else {
+    <a mat-button routerLink="/login" class="auth-link">Log in</a>
+    <a mat-flat-button routerLink="/register" class="signup d-none d-sm-inline-flex">Sign up</a>
+  }
+</mat-toolbar>
+
+<main class="container app-main" [class.has-bottom-nav]="auth.isLoggedIn()">
+  <router-outlet />
+</main>
+
+<!-- Phone bottom navigation -->
+@if (auth.isLoggedIn()) {
+  <nav class="bottom-nav d-md-none" aria-label="Main">
+    @for (item of nav; track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }">
+        <mat-icon>{{ item.icon }}</mat-icon>
+        <span>{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+}

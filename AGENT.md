@@ -71,6 +71,10 @@ deploy/                     Ubuntu nginx (SSL+WS) + systemd unit
 - Secrets only in root `.env` (git-ignored). Never print `.env` contents.
 - `*.bat` files keep CRLF (`.gitattributes`); everything else LF.
 
+## 5b. Git workflow (user rule, 2026-12-11)
+**Never commit or push directly.** Leave changes uncommitted, summarise them (`git status`), and wait for
+the user to review and explicitly approve before committing.
+
 ## 6. Documentation duty
 Any change in behaviour, structure or stack: update the matching file in `docs/` **and**
 append to `memory.md` (Task log + Next steps). Docs are the learning/interview material: explain *why*.

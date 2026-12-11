@@ -1,12 +1,33 @@
-.map {
-  height: calc(100vh - 140px);
-  min-height: 320px;
-  width: 100%;
+.layout {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'controls'
+    'map'
+    'devices';
+
+  @media (min-width: 992px) {
+    gap: 16px;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'map controls'
+      'map devices';
+  }
 }
 
-@media (max-width: 991px) {
-  .map {
-    height: 55vh;
+.area-map { grid-area: map; }
+.area-controls { grid-area: controls; }
+.area-devices { grid-area: devices; align-self: start; }
+
+.map {
+  width: 100%;
+  height: 52dvh;
+  min-height: 300px;
+
+  @media (min-width: 992px) {
+    height: calc(100dvh - 120px);
   }
 }
 
@@ -21,11 +42,6 @@
   border-radius: 50%;
   background: #bdbdbd;
 
-  &.online {
-    background: #4caf50;
-  }
-
-  &.mine {
-    outline: 2px solid #3f51b5;
-  }
+  &.online { background: #43a047; }
+  &.mine { outline: 2px solid #3949ab; }
 }
