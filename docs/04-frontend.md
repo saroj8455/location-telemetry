@@ -57,7 +57,13 @@ callbacks that update UI state, and `runOutsideAngular()` for Leaflet so map pan
 ## Branding and responsive shell
 - Brand: logo `src/assets/brand/logo.svg` (also the favicon), primary `#283593`, accent `#4dd0e1`, `theme-color` meta.
 - Shell (`app.component.*`): top bar with logo on all sizes; nav links in the top bar from `md` up;
-  on phones a **bottom navigation bar** (Home, Map, Chat, Status) like a native app.
+  on phones a **bottom navigation bar** (Home, Map, Chat, Status) like a native app. It is a floating
+  "glass" bar (`backdrop-filter: blur`, inset from the edges, safe-area aware). One gradient pill slides to the
+  active tab: `AppComponent.activeIndex` (a `computed` over the router URL via `toSignal(NavigationEnd)`) is
+  written to the CSS variable `--i`, and the pill moves with `transform: translateX(calc(var(--i) * 100%))`.
+  Transforms are GPU-composited, so the animation stays smooth even in the Android WebView. Inactive icons use
+  the *Material Icons Outlined* font and active ones the filled font (`mat-icon [fontSet]`). A pulsing green dot
+  on *Map* shows that location sharing is on. `prefers-reduced-motion` turns the animations off.
   `viewport-fit=cover` + `env(safe-area-inset-*)` keep content clear of notches and gesture bars.
 - Toolbar colours use Material **tokens**: `--mat-toolbar-container-text-color` (buttons inside a toolbar read
   their label colour from it). Setting `color:` on the button loses to Material's selectors.

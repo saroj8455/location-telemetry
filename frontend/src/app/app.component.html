@@ -44,13 +44,19 @@
   <router-outlet />
 </main>
 
-<!-- Phone bottom navigation -->
+<!-- Phone bottom navigation: floating glass bar with a sliding active pill -->
 @if (auth.isLoggedIn()) {
-  <nav class="bottom-nav d-md-none" aria-label="Main">
-    @for (item of nav; track item.path) {
-      <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }">
-        <mat-icon>{{ item.icon }}</mat-icon>
-        <span>{{ item.label }}</span>
+  <nav class="bottom-nav d-md-none" aria-label="Main" [style.--tabs]="nav.length">
+    <span class="indicator" [class.hidden]="activeIndex() < 0" [style.--i]="activeIndex() < 0 ? 0 : activeIndex()" aria-hidden="true"></span>
+    @for (item of nav; track item.path; let i = $index) {
+      <a [routerLink]="item.path" [class.active]="i === activeIndex()" [attr.aria-current]="i === activeIndex() ? 'page' : null">
+        <span class="icon-wrap">
+          <mat-icon [fontSet]="i === activeIndex() ? 'material-icons' : 'material-icons-outlined'">{{ item.icon }}</mat-icon>
+          @if (item.path === '/map' && location.sharing()) {
+            <span class="live-dot" aria-label="Sharing location"></span>
+          }
+        </span>
+        <span class="label">{{ item.label }}</span>
       </a>
     }
   </nav>

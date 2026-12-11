@@ -103,43 +103,137 @@ nav a {
 
   &.has-bottom-nav {
     @media (max-width: 767.98px) {
-      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
     }
   }
 }
 
+// ---------- Phone bottom navigation ----------
+// Floating "glass" bar: inset from the screen edges, blurred translucent background, soft brand shadow.
+// A single gradient pill (.indicator) slides between tabs with a transform, which is GPU-composited and
+// cheap; --i (active index) and --tabs (tab count) are CSS custom properties set from the template.
+$nav-h: 64px;
+$nav-gap: 12px;
+
 .bottom-nav {
+  --pad: 6px;
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: $nav-gap;
+  right: $nav-gap;
+  bottom: calc(#{$nav-gap} + env(safe-area-inset-bottom));
   z-index: 1000;
   display: flex;
-  background: #fff;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
-  padding-bottom: env(safe-area-inset-bottom);
+  height: $nav-h;
+  padding: var(--pad);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 12px 32px rgba(26, 35, 126, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  animation: nav-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   a {
+    position: relative;
+    z-index: 1;
     flex: 1 1 0;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 2px;
-    padding: 8px 0 10px;
-    font-size: 12px;
-    color: #757575;
+    border-radius: 16px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    color: #6b7090;
     text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.25s ease;
+
+    mat-icon {
+      font-size: 24px;
+      width: 24px;
+      height: 24px;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    &:active mat-icon {
+      transform: scale(0.88);
+    }
 
     &.active {
-      color: $brand;
-      font-weight: 500;
+      color: #fff;
 
       mat-icon {
-        background: #e8eaf6;
-        border-radius: 14px;
-        width: 56px;
+        transform: translateY(-1px) scale(1.06);
       }
     }
+  }
+}
+
+.icon-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.live-dot {
+  position: absolute;
+  top: -1px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #00e676;
+  box-shadow: 0 0 0 2px #fff;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    animation: live-pulse 1.6s ease-out infinite;
+  }
+}
+
+.indicator {
+  position: absolute;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: var(--pad);
+  width: calc((100% - 2 * var(--pad)) / var(--tabs));
+  border-radius: 16px;
+  background: linear-gradient(135deg, #5c6bc0 0%, $brand 60%, #1a237e 100%);
+  box-shadow: 0 6px 14px rgba(40, 53, 147, 0.35);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.38s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.2s ease;
+
+  &.hidden {
+    opacity: 0;
+  }
+}
+
+@keyframes nav-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes live-pulse {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav,
+  .indicator,
+  .bottom-nav a mat-icon,
+  .live-dot::after {
+    animation: none;
+    transition: none;
   }
 }

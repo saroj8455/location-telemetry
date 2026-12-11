@@ -1,5 +1,7 @@
-import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -42,6 +44,21 @@ export class AppComponent {
     { path: '/chat', icon: 'forum', label: 'Chat' },
     { path: '/status', icon: 'monitor_heart', label: 'Status' },
   ];
+
+  private readonly router = inject(Router);
+  /** Current URL path (no query/fragment), updated after every navigation. */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects.split(/[?#]/)[0]),
+    ),
+    { initialValue: this.router.url.split(/[?#]/)[0] },
+  );
+  /** Index of the active bottom-nav tab (-1 when on a page that is not a tab). Drives the sliding pill. */
+  readonly activeIndex = computed(() => {
+    const url = this.url();
+    return this.nav.findIndex((n) => (n.exact ? url === n.path : url === n.path || url.startsWith(n.path + '/')));
+  });
 
   async logout(): Promise<void> {
     await this.location.stop();

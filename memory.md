@@ -42,6 +42,9 @@
 - Changing `JWT_SECRET` logs everyone out (401 → interceptor logs out).
 
 ## Task log
+- **2026-12-11**: Premium phone bottom nav (UNCOMMITTED, awaiting review): floating glass bar, sliding gradient pill
+  (`activeIndex` signal → CSS `--i`), outlined/filled icons, live dot on Map while sharing; chat height adjusted.
+  Verified: Playwright audit 16/16 ok; app uninstalled + fresh install on Pixel 6a.
 - **2026-12-11**: Branding + mobile fixes (UNCOMMITTED, awaiting review): new landing page `features/home`, API summary
   moved to `/status`, logo/favicon, top bar + phone bottom nav, root-cause fix for 24px mobile overflow (missing
   `box-sizing: border-box` because Bootstrap reboot isn't loaded), chat rooms row scrolls horizontally, map-first layout
