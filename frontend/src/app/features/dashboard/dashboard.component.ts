@@ -34,7 +34,7 @@ export class DashboardComponent implements OnInit {
   readonly summary = signal<ApiSummary | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
-  readonly columns = ['method', 'path', 'description'];
+  readonly columns = ['method', 'path', 'auth', 'description'];
 
   ngOnInit(): void {
     this.load();

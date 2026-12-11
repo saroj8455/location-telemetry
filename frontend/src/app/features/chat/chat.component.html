@@ -1,0 +1,53 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <mat-chip-listbox aria-label="Rooms" [value]="room()" (change)="$event.value && selectRoom($event.value)">
+    @for (r of rooms(); track r) {
+      <mat-chip-option [value]="r" [selected]="r === room()"># {{ r }}</mat-chip-option>
+    }
+  </mat-chip-listbox>
+  <form class="d-flex align-items-center ms-auto" (ngSubmit)="addRoom()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="room-input">
+      <mat-label>New room</mat-label>
+      <input matInput name="newRoom" [(ngModel)]="newRoom" maxlength="40" />
+    </mat-form-field>
+    <button mat-icon-button type="submit" aria-label="Add room"><mat-icon>add</mat-icon></button>
+  </form>
+</div>
+
+<mat-card class="chat-card">
+  @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+  <mat-card-header>
+    <mat-card-title># {{ room() }}</mat-card-title>
+    <mat-card-subtitle>
+      Realtime: <span [class.text-success]="status() === 'connected'" [class.text-warning]="status() !== 'connected'">{{ status() }}</span>
+    </mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content class="p-0">
+    <div #scroller class="messages px-3 py-2">
+      @for (m of messages(); track m.id) {
+        <div class="d-flex mb-2" [class.justify-content-end]="isMine(m)">
+          <div class="bubble" [class.mine]="isMine(m)">
+            @if (!isMine(m)) { <div class="small fw-medium sender">{{ m.senderName }}</div> }
+            <div class="text-break">{{ m.content }}</div>
+            <div class="time">{{ m.timestamp | date: 'shortTime' }}</div>
+          </div>
+        </div>
+      } @empty {
+        @if (!loading()) { <div class="text-muted text-center py-5">No messages yet. Say hi 👋</div> }
+      }
+    </div>
+  </mat-card-content>
+
+  @if (error()) { <div class="text-danger small px-3">{{ error() }}</div> }
+
+  <mat-card-actions class="px-3 pb-3">
+    <form class="d-flex w-100 align-items-center gap-2" (ngSubmit)="send()">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-grow-1">
+        <input matInput name="draft" [(ngModel)]="draft" placeholder="Message #{{ room() }}" maxlength="2000" autocomplete="off" />
+      </mat-form-field>
+      <button mat-fab color="primary" type="submit" [disabled]="!draft.trim() || !canSend()" aria-label="Send">
+        <mat-icon>send</mat-icon>
+      </button>
+    </form>
+  </mat-card-actions>
+</mat-card>

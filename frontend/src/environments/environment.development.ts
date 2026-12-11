@@ -1,6 +1,7 @@
 // Development environment. `npm start` uses proxy.conf.json to forward
-// /api to http://localhost:8080, so the relative URL still works.
+// /api and /ws to http://localhost:8080, so relative URLs still work.
 export const environment = {
   production: false,
   apiBaseUrl: '/api',
+  wsUrl: '',
 };

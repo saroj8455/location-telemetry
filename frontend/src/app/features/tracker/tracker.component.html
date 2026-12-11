@@ -1,0 +1,58 @@
+<div class="row g-3">
+  <!-- Map -->
+  <div class="col-12 col-lg-8 order-2 order-lg-1">
+    <mat-card class="overflow-hidden">
+      <div #map class="map"></div>
+    </mat-card>
+  </div>
+
+  <!-- Controls + device list -->
+  <div class="col-12 col-lg-4 order-1 order-lg-2">
+    <mat-card class="mb-3">
+      <mat-card-content class="pt-3">
+        <mat-slide-toggle color="primary" [checked]="location.sharing()" (change)="toggleSharing($event.checked)">
+          Share my location
+        </mat-slide-toggle>
+
+        <div class="small text-muted mt-2">
+          Device <code>{{ location.deviceId }}</code>
+          · {{ location.isNative ? 'native (background capable)' : 'browser' }}
+        </div>
+
+        @if (location.lastFix(); as fix) {
+          <div class="d-flex flex-wrap gap-3 small mt-2">
+            <span><mat-icon inline>place</mat-icon> {{ fix.latitude | number: '1.5-5' }}, {{ fix.longitude | number: '1.5-5' }}</span>
+            <span matTooltip="Accuracy"><mat-icon inline>gps_fixed</mat-icon> ±{{ fix.accuracy | number: '1.0-0' }} m</span>
+            <span matTooltip="Updates sent"><mat-icon inline>upload</mat-icon> {{ location.sentCount() }}
+              @if (location.lastTransport()) { via <b>{{ location.lastTransport() }}</b> }
+            </span>
+          </div>
+        }
+        @if (location.error()) {
+          <div class="text-danger small mt-2"><mat-icon inline>error_outline</mat-icon> {{ location.error() }}</div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header class="d-flex align-items-center">
+        <mat-card-title class="fs-6">Devices ({{ deviceList().length }})</mat-card-title>
+        <span class="flex-grow-1"></span>
+        <button mat-icon-button (click)="fitAll()" matTooltip="Fit all on map" [disabled]="!deviceList().length">
+          <mat-icon>zoom_out_map</mat-icon>
+        </button>
+      </mat-card-header>
+      <mat-nav-list dense class="device-list">
+        @for (d of deviceList(); track d.deviceId) {
+          <a mat-list-item (click)="focus(d)">
+            <span matListItemIcon class="dot" [class.online]="isOnline(d)" [class.mine]="isMine(d)"></span>
+            <span matListItemTitle>{{ d.username }} @if (isMine(d)) { <span class="text-muted">(you)</span> }</span>
+            <span matListItemLine class="small">{{ d.timestamp | date: 'mediumTime' }} · ±{{ d.accuracy | number: '1.0-0' }} m · {{ d.source }}</span>
+          </a>
+        } @empty {
+          <div class="text-muted small p-3">No devices yet. Turn on "Share my location".</div>
+        }
+      </mat-nav-list>
+    </mat-card>
+  </div>
+</div>

@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Location Telemetry</string>
+    <string name="title_activity_main">Location Telemetry</string>
+    <string name="package_name">com.locationtelemetry.app</string>
+    <string name="custom_url_scheme">com.locationtelemetry.app</string>
+    <!-- @capacitor-community/background-geolocation notification -->
+    <string name="capacitor_background_geolocation_notification_channel_name">Live location sharing</string>
+</resources>

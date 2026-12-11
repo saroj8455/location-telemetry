@@ -1,12 +1,17 @@
 {
   "name": "frontend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "ng": "ng",
     "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "build:mobile": "ng build --configuration mobile",
+    "cap:sync": "npx cap sync android",
+    "android:run": "pwsh -File scripts/android-run.ps1",
+    "android:reinstall": "pwsh -File scripts/android-run.ps1 -SkipBuild",
+    "android:browser": "pwsh -File scripts/android-run.ps1 -Browser"
   },
   "dependencies": {
     "@angular/animations": "^17.3.12",
@@ -19,7 +24,14 @@
     "@angular/platform-browser": "^17.3.12",
     "@angular/platform-browser-dynamic": "^17.3.12",
     "@angular/router": "^17.3.12",
+    "@capacitor-community/background-geolocation": "1.3.2",
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/geolocation": "^7.1.8",
+    "@capacitor/local-notifications": "^7.0.7",
     "bootstrap": "^5.3.3",
+    "leaflet": "^1.9.4",
     "rxjs": "~7.8.1",
     "tslib": "^2.6.3",
     "zone.js": "~0.14.10"
@@ -28,6 +40,8 @@
     "@angular-devkit/build-angular": "^17.3.17",
     "@angular/cli": "^17.3.17",
     "@angular/compiler-cli": "^17.3.12",
+    "@capacitor/cli": "^7.6.11",
+    "@types/leaflet": "^1.9.23",
     "typescript": "~5.4.5"
   }
 }

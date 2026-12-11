@@ -1,0 +1,31 @@
+.map {
+  height: calc(100vh - 140px);
+  min-height: 320px;
+  width: 100%;
+}
+
+@media (max-width: 991px) {
+  .map {
+    height: 55vh;
+  }
+}
+
+.device-list {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.dot {
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 50%;
+  background: #bdbdbd;
+
+  &.online {
+    background: #4caf50;
+  }
+
+  &.mine {
+    outline: 2px solid #3f51b5;
+  }
+}

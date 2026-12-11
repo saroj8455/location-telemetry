@@ -5,6 +5,7 @@ export interface Endpoint {
   method: string;
   path: string;
   description: string;
+  auth: boolean;
 }
 
 export interface DatabaseStatus {
@@ -24,6 +25,7 @@ export interface ApiSummary {
   serverTime: string;
   uptimeSeconds: number;
   database: DatabaseStatus;
+  wsClients: number;
   endpoints: Endpoint[];
 }
 

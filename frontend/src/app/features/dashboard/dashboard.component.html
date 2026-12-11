@@ -59,7 +59,7 @@
         <mat-card-header><mat-card-subtitle>Uptime</mat-card-subtitle></mat-card-header>
         <mat-card-content>
           <div class="fs-5 fw-medium">{{ s.uptimeSeconds }} s</div>
-          <div class="text-muted small">since backend start</div>
+          <div class="text-muted small">{{ s.wsClients }} live WebSocket client(s)</div>
         </mat-card-content>
       </mat-card>
     </div>
@@ -92,6 +92,7 @@
   <mat-card>
     <mat-card-header><mat-card-title>Endpoints</mat-card-title></mat-card-header>
     <mat-card-content>
+      <div class="table-responsive">
       <table mat-table [dataSource]="s.endpoints" class="w-100">
         <ng-container matColumnDef="method">
           <th mat-header-cell *matHeaderCellDef>Method</th>
@@ -101,6 +102,10 @@
           <th mat-header-cell *matHeaderCellDef>Path</th>
           <td mat-cell *matCellDef="let e"><code>{{ e.path }}</code></td>
         </ng-container>
+        <ng-container matColumnDef="auth">
+          <th mat-header-cell *matHeaderCellDef>Auth</th>
+          <td mat-cell *matCellDef="let e">@if (e.auth) { <mat-icon inline>lock</mat-icon> }</td>
+        </ng-container>
         <ng-container matColumnDef="description">
           <th mat-header-cell *matHeaderCellDef>Description</th>
           <td mat-cell *matCellDef="let e">{{ e.description }}</td>
@@ -108,6 +113,7 @@
         <tr mat-header-row *matHeaderRowDef="columns"></tr>
         <tr mat-row *matRowDef="let row; columns: columns"></tr>
       </table>
+      </div>
     </mat-card-content>
   </mat-card>
 }

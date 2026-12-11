@@ -3,6 +3,7 @@
  * Angular Material = components + theme (loaded in angular.json).
  * Bootstrap        = ONLY grid + utilities (bootstrap-grid / bootstrap-utilities),
  *                    so it never fights Material's component styles.
+ * Leaflet          = map CSS (angular.json) + marker styles below.
  */
 html,
 body {
@@ -13,4 +14,35 @@ body {
   margin: 0;
   font-family: Roboto, 'Helvetica Neue', sans-serif;
   background: #f5f6fa;
+}
+
+/*
+ * Leaflet divIcon markers. Must be GLOBAL: Leaflet creates these elements
+ * outside Angular, so component-scoped (emulated encapsulation) styles can't reach them.
+ */
+.lt-marker {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ff5722;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.3);
+
+  &.mine {
+    background: #3f51b5;
+  }
+
+  span {
+    position: absolute;
+    left: 50%;
+    top: 20px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font: 500 11px Roboto, sans-serif;
+    background: rgba(255, 255, 255, 0.9);
+    padding: 1px 6px;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
 }
