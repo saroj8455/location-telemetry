@@ -10,7 +10,14 @@ cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .
 # edit .env → set MONGODB_URI
 docker compose up --build
 ```
-Open http://localhost:4200. The dashboard shows the hello message, app info, MongoDB status and the endpoint list.
+Open http://localhost:4200:
+- **API** (dashboard): app info, MongoDB status, live WebSocket clients, endpoint list
+- **Register / Login** → **Map** (share your location, see everyone live) and **Chat** (rooms, live messages)
+
+Tip: open two browsers (or one normal + one private window) with two users to see real-time updates.
+Set `JWT_SECRET` in `.env` (`openssl rand -hex 32`) so logins survive backend restarts.
+
+Testing on an Android phone over USB: see [13-capacitor-android.md](13-capacitor-android.md).
 
 Useful commands:
 | Command | Purpose |
@@ -26,19 +33,19 @@ Changed `.env`? Run `docker compose up -d --force-recreate backend` (env is read
 ## Local development without Docker (hot reload)
 Faster feedback while coding UI or Go.
 
-**Backend** (needs Go 1.22+):
+**Backend** (needs Go 1.27+):
 ```bash
 cd backend
 # bash:       set -a; source ../.env; set +a
 # PowerShell: Get-Content ..\.env | ? {$_ -match '^\w+='} | % { $k,$v = $_ -split '=',2; Set-Item "env:$k" $v }
-go run ./cmd/server
+go run ./cmd/api
 ```
 
 **Frontend** (needs Node 18 or 20; Angular 17 does not support newer Node):
 ```bash
 cd frontend
 npm install
-npm start            # ng serve on :4200, proxies /api → localhost:8080 (proxy.conf.json)
+npm start            # ng serve on :4200, proxies /api and /ws → localhost:8080 (proxy.conf.json)
 ```
 
 ## Tests
@@ -46,7 +53,7 @@ npm start            # ng serve on :4200, proxies /api → localhost:8080 (proxy
 # Go tests (with local Go)
 cd backend && go test ./...
 # ...or without local Go
-docker run --rm -v "$PWD/backend:/src" -w /src golang:1.22-alpine go test ./...
+docker run --rm -v "$PWD/backend:/src" -w /src golang:1.27 go test -race ./...
 ```
 
 ## Troubleshooting
@@ -57,3 +64,7 @@ docker run --rm -v "$PWD/backend:/src" -w /src golang:1.22-alpine go test ./...
 | MongoDB "Unreachable" / server selection timeout | Atlas Network Access: allow your IP |
 | `authentication failed` | Wrong DB user/password; URL-encode special characters |
 | Port already in use | Set `FRONTEND_PORT` / `BACKEND_PORT` in `.env` |
+| Logged out after every backend restart | Set `JWT_SECRET` in `.env` |
+| Toolbar dot stays amber | WebSocket can't connect: check `docker compose logs backend`, token expired → log in again |
+| Map shows no tiles | Needs internet (OpenStreetMap tiles) |
+| "User denied Geolocation" | Browser site settings → allow location; must be https or localhost |

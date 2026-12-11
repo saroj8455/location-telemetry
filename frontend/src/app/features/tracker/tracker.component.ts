@@ -50,7 +50,7 @@ export class TrackerComponent implements AfterViewInit {
 
   readonly devices = signal<Map<string, DeviceLocation>>(new Map());
   readonly deviceList = computed(() =>
-    [...this.devices().values()].sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
+    [...this.devices().values()].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)),
   );
   readonly now = signal(Date.now());
 
@@ -120,7 +120,9 @@ export class TrackerComponent implements AfterViewInit {
 
   private upsert(loc: DeviceLocation): void {
     const prev = this.devices().get(loc.deviceId);
-    if (prev && prev.timestamp > loc.timestamp) return; // ignore out-of-order (late background pings)
+    // Ignore out-of-order fixes (late background pings). Compare as numbers: RFC 3339 strings
+    // with different fractional-second lengths don't sort correctly as text.
+    if (prev && Date.parse(prev.timestamp) > Date.parse(loc.timestamp)) return;
 
     this.devices.update((m) => new Map(m).set(loc.deviceId, loc));
 

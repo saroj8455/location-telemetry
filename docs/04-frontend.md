@@ -3,21 +3,37 @@
 ## Layout
 ```
 frontend/src/
-├── main.ts                       # bootstrapApplication(AppComponent, appConfig)
-├── index.html                    # Roboto + Material Icons fonts
-├── styles.scss                   # global styles
-├── environments/                 # apiBaseUrl per build configuration
+├── main.ts                         # bootstrapApplication(AppComponent, appConfig)
+├── environments/                   # environment.ts (web), .development.ts, .mobile.ts (Capacitor)
 └── app/
-    ├── app.component.ts          # shell: Material toolbar + <router-outlet>
-    ├── app.config.ts             # global providers
-    ├── app.routes.ts             # lazy routes
-    ├── core/                     # singletons used app-wide
-    │   ├── models/               # TS interfaces = API contract
-    │   ├── services/api.service  # all HTTP calls
-    │   └── interceptors/         # functional HTTP interceptors
-    └── features/dashboard/       # one folder per feature/page
+    ├── app.component.ts            # shell: toolbar, nav, socket status dot, user menu
+    ├── app.config.ts               # router, HttpClient + interceptors, animations
+    ├── app.routes.ts               # lazy routes + guards
+    ├── core/
+    │   ├── config/api.config.ts    # API_BASE, wsUrl()
+    │   ├── models/                 # api-summary, auth, realtime (WsEvent union)
+    │   ├── services/               # api, auth, socket, location
+    │   ├── interceptors/           # auth (Bearer + 401 logout), http-error
+    │   └── guards/                 # authGuard, guestGuard
+    └── features/
+        ├── dashboard/              # API summary (public)
+        ├── auth/                   # login, register
+        ├── chat/                   # rooms + history + live messages
+        └── tracker/                # Leaflet live map + share toggle
+frontend/capacitor.config.ts, frontend/android/, frontend/scripts/android-run.ps1
 ```
-**core** holds things created once (services, interceptors, models). **features** holds pages. Later, **shared** will hold reusable dumb components.
+**core** holds singletons (services, interceptors, guards, models). **features** holds pages, all lazy-loaded.
+
+## Services (the heart of the app)
+| Service | Responsibility |
+|---|---|
+| `AuthService` | Session signal (`user`, `token`, `isLoggedIn`), login/register/logout, persist in localStorage |
+| `SocketService` | One WebSocket per login (an `effect` on the token), typed `on(type)`, backoff reconnect, re-join rooms |
+| `LocationService` | GPS source (background plugin on native, Geolocation on web) → WS or HTTP ping; throttling; device id |
+| `ApiService` | All REST URLs |
+
+`NgZone`: Capacitor plugin callbacks and Leaflet events happen outside Angular. We `zone.run()`
+callbacks that update UI state, and `runOutsideAngular()` for Leaflet so map panning doesn't trigger change detection.
 
 ## Angular 17 features used (and why)
 | Feature | Where | Why |
@@ -30,6 +46,11 @@ frontend/src/
 | **Signals** (`signal`, `.set`, `()`) | `DashboardComponent` | Fine-grained reactivity; prepares for zoneless change detection. |
 | **Built-in control flow** `@if / @else / @for` | dashboard template | Replaces `*ngIf/*ngFor`; faster, type-narrowing, no import needed. |
 | `inject()` | services and components | Function-based DI; works in fields and functions. |
+| `effect()` + `computed()` | SocketService, AuthService | React to login/logout without manual subscriptions |
+| Functional guards / interceptors | `auth.guards.ts`, `auth.interceptor.ts` | Plain functions using `inject()`, no classes |
+| `input()` + `withComponentInputBinding()` | LoginComponent `returnUrl` | Query params bound straight to component inputs |
+| `viewChild()` signal queries | chat, tracker | Signal-based view queries |
+| `takeUntilDestroyed` | chat, tracker | Auto-unsubscribe tied to `DestroyRef` |
 | `esbuild` "application" builder | `angular.json` | New default builder in 17, with much faster builds. |
 
 ## Material + Bootstrap: how they coexist
@@ -51,16 +72,20 @@ template: @if (summary(); as s) { ...cards... }
 ```
 
 ## API URL strategy
-`environment.apiBaseUrl = '/api'` (relative) in **both** environments:
-- Docker: nginx proxies `/api` to the backend container.
-- `ng serve`: `proxy.conf.json` forwards `/api` to `localhost:8080`.
+| Build | apiBaseUrl | WebSocket |
+|---|---|---|
+| web (Docker / `ng build`) | `/api` (relative, nginx proxies) | derived: `ws(s)://<host>/ws` |
+| `ng serve` | `/api` (proxy.conf.json → :8080, `ws: true`) | derived |
+| `mobile` (Capacitor) | `http://127.0.0.1:4200/api` (adb reverse) | `ws://127.0.0.1:4200/ws` |
 
-So the same build works anywhere with no hard-coded hosts and no CORS.
+See [13-capacitor-android.md](13-capacitor-android.md) for why the mobile build uses 127.0.0.1.
 
 ## Commands
 ```bash
 npm start          # dev server + proxy (Node 18/20)
 npm run build      # production build → dist/frontend/browser
+npm run build:mobile   # Capacitor build (environment.mobile.ts)
+npm run android:run    # build + install + launch on a USB phone
 ```
 
 ## Adding a page

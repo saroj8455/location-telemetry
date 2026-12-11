@@ -78,3 +78,65 @@ A: Telemetry is append-only and time-ordered. Time-series collections store it c
 
 **Q: What does `w=majority` mean?**
 A: A write is acknowledged only after a majority of replica-set members have it, so it survives a primary failover.
+
+## Real-time (WebSockets)
+**Q: WebSocket vs SSE vs long polling?**
+A: WebSocket is full duplex over one TCP connection, good for chat and two-way telemetry. SSE is server→client only over HTTP,
+with auto-reconnect built in. Long polling is a fallback that holds one request per message.
+
+**Q: How does your hub avoid race conditions?**
+A: A single goroutine owns the maps of clients, rooms and watchers. Other goroutines send commands over channels.
+Each connection has exactly one writer goroutine (gorilla allows one concurrent writer). Tests run with `-race`.
+
+**Q: What happens with a slow client?**
+A: Its buffered `send` channel fills up. The hub does a non-blocking send; if it fails, the hub drops the client instead of
+blocking every other user (backpressure). The client reconnects.
+
+**Q: How do you detect dead connections (phone loses signal)?**
+A: Server pings every 54 s and the read deadline is 60 s, extended on each pong. No pong means the read fails, and we unregister.
+
+**Q: How do you authenticate a WebSocket?**
+A: JWT in the query string, verified before `Upgrade` (401 otherwise), plus `CheckOrigin`, because CORS doesn't apply to
+WebSockets. Without it, a malicious site could open a socket with the victim's cookies (CSWSH).
+
+**Q: How would you scale the hub horizontally?**
+A: Redis pub/sub (or NATS / MongoDB change streams): each instance publishes events and relays received ones to its local clients.
+
+**Q: Client reconnection strategy?**
+A: Exponential backoff with jitter (1s→30s cap) so thousands of clients don't reconnect at the same instant after a deploy.
+After reconnect, re-send room joins and subscriptions, because server-side state is per connection.
+
+## Auth
+**Q: Why bcrypt and not SHA-256?**
+A: SHA is fast, which is bad for passwords. bcrypt is slow, salted and has a tunable cost, so brute-forcing is expensive.
+
+**Q: JWT pitfalls?**
+A: Not pinning the algorithm (`alg: none`), no expiry, storing secrets in the payload (it's only base64), and inability to
+revoke (use short TTL + refresh tokens).
+
+**Q: Where do you store the token in the frontend, and what's the risk?**
+A: localStorage, which is simple and works in Capacitor, but it is readable by XSS. The alternative is an httpOnly cookie plus CSRF
+protection. We only attach the token to our own API origin.
+
+## Geo / MongoDB
+**Q: Why GeoJSON `[lng, lat]`?**
+A: GeoJSON follows x,y order (longitude first). The 2dsphere index requires GeoJSON. Swapping them is the #1 geo bug, and we test it.
+
+**Q: How do you get the latest location of every device efficiently?**
+A: Maintain a `device_status` document per device (upsert on every fix) with a unique index on deviceId, instead of
+aggregating over history.
+
+**Q: How do you keep telemetry storage bounded?**
+A: A TTL index on `timestamp`; MongoDB deletes expired docs in the background (about every 60 s).
+
+## Mobile / Capacitor
+**Q: Why does background location need a foreground service?**
+A: Android limits background location for battery and privacy. A foreground service with a visible notification is the
+sanctioned way to keep receiving GPS while the app isn't visible.
+
+**Q: Why switch to HTTP when backgrounded?**
+A: The WebView's WebSocket is suspended or throttled in the background. A native HTTP call (`CapacitorHttp`) from the plugin
+callback still goes out, and the server broadcasts it over the hub, so watchers still see live movement.
+
+**Q: How do you test a mobile app against a local backend?**
+A: `adb reverse tcp:4200 tcp:4200` maps the phone's loopback port to the PC. Debug the WebView with `chrome://inspect`.

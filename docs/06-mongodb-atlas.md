@@ -30,21 +30,39 @@ db := client.Database("location_telemetry")
 - One client for the whole app (pooled, goroutine-safe).
 - MongoDB creates databases and collections lazily, on first insert.
 
-## Planned data model (telemetry)
+## Collections and indexes (created on startup by `database.EnsureIndexes`)
+| Collection | Document | Indexes |
+|---|---|---|
+| `users` | `{_id, username, email, passwordHash, createdAt}` | unique `email`, unique `username` |
+| `messages` | `{_id, roomId, senderId, senderName, content, timestamp}` | `{roomId:1, timestamp:-1}` |
+| `locations` | every GPS fix: `{deviceId, userId, username, latitude, longitude, accuracy, speed?, heading?, location: GeoJSON, source, timestamp}` | `2dsphere(location)`, `{deviceId:1, timestamp:-1}`, **TTL** on `timestamp` |
+| `device_status` | latest fix per device (same shape) | unique `deviceId`, `2dsphere(location)`, `{timestamp:-1}` |
+
 ```json
-// collection: locations
+// locations / device_status
 {
-  "_id": ObjectId,
-  "deviceId": "truck-17",
-  "location": { "type": "Point", "coordinates": [77.5946, 12.9716] },  // [lng, lat]!
-  "speed": 42.5, "heading": 180,
-  "recordedAt": ISODate("2026-12-11T10:00:00Z")
+  "deviceId": "android-1a2b3c4d", "userId": "6b1b...", "username": "alice",
+  "latitude": 12.9716, "longitude": 77.5946, "accuracy": 8,
+  "location": { "type": "Point", "coordinates": [77.5946, 12.9716] },   // [lng, lat]!
+  "source": "ws", "timestamp": ISODate("2026-12-11T10:00:00Z")
 }
 ```
-Indexes to add:
-- `{ deviceId: 1, recordedAt: -1 }` for "latest positions of a device"
-- `{ location: "2dsphere" }` for geo queries (`$near`, `$geoWithin`)
-- Consider a **time-series collection** (`timeseries: {timeField: "recordedAt", metaField: "deviceId"}`) for high-volume telemetry.
+### Why each index
+- **2dsphere** makes `$nearSphere` / `$geoWithin` possible (`GET /api/locations/nearby`). It requires
+  GeoJSON, so we store `location` alongside the human-friendly `latitude/longitude`.
+- **TTL** (`expireAfterSeconds = LOCATION_TTL_DAYS*86400`): a background task deletes history older than N days.
+  Storage stays bounded without cron jobs. Changing the TTL later requires dropping the index
+  (or `collMod`); the app logs a warning on conflict.
+- **device_status** pattern: "latest position of every device" over raw history would need a
+  `$sort + $group` aggregation over a large collection. An **upsert per fix** turns it into an indexed read.
+  The upsert filter `timestamp < new` ensures late background pings never overwrite a newer fix.
+- `{roomId:1, timestamp:-1}` supports chat history with **cursor paging** (`before=<timestamp>`), which stays
+  fast on deep pages unlike `skip`.
+- Unique email/username: the DB enforces uniqueness even under concurrent registrations.
+
+### Alternative: time-series collection
+For very high write volume, a time-series collection (`timeField: timestamp, metaField: deviceId`)
+compresses better. We used a regular collection because it supports 2dsphere + TTL simply.
 
 ## Common errors
 | Error | Cause |
